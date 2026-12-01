@@ -116,6 +116,8 @@ Unchanged across phone/web/PC.
 
 **Gist / stories:** campus-scoped; campus-only if `verified` and same campus.
 
+**Study (Soma Study V1, MCQ only):** all behind `requireAuth`. `POST /v1/study/sets` (creates a set, `status: "generating"`), `GET /v1/study/sets?campus_id=&course_code=`, `GET /v1/study/sets/:id`, `POST /v1/study/sets/:id/attempts` (`{mode, length}`), `POST /v1/study/attempts/:id/answers` (single or batch, `{finish}`), `GET /v1/study/attempts/:id`, `GET /v1/study/me/attempts`. Questions are served **without** `correct_index`/`explanation` until the attempt is finished; review (with key + explanation) appears only on a finished attempt. The memory store does not implement Study — it is Postgres-only. V1 ships with curated KSP 203 sets (migration 007, no AI). No share endpoint yet — result cards are shared through the existing gist/chat endpoints. No flashcards, streaks or leaderboards in V1.
+
 **Health:** `GET /v1/health` (no auth).
 
 Send path for live chat is **REST `POST /v1/conversations/:id/messages`**, and the server then broadcasts `{t:"message"}` over the WebSocket — the implemented handler only relays `t:"call"` frames from clients. The richer contract in §7 below is aspirational, not implemented.
@@ -137,7 +139,7 @@ A logged-in user on web **and** phone gets the same events on both connections.
 
 ## 8. Postgres (owned by Go)
 
-`users`, `profiles`, `campuses` (seed all GH + NG unis), `campus_requests`, `conversations`, `conversation_members`, `messages`, `blocks`, `refresh_tokens`, `stories` (migration 005) and `gist_posts`.
+`users`, `profiles`, `campuses` (seed all GH + NG unis), `campus_requests`, `conversations`, `conversation_members`, `messages`, `blocks`, `refresh_tokens`, `stories` (migration 005) and `gist_posts`, plus Study (migration 006): `quiz_sets`, `questions`, `attempts`, `attempt_answers`, `study_shares`, with curated KSP 203 seed sets (migration 007).
 
 Direct chats: exactly two members; unique pair.  
 `cleared_at` is per member (clear chat for me, not for them).  
