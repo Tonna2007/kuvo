@@ -326,11 +326,46 @@ func (db *DB) CreateGist(ctx context.Context, userID uuid.UUID, text, imageURL, 
 	return g, nil
 }
 
-func (db *DB) ListStories(context.Context, uuid.UUID) ([]StoryPost, error) {
-	return nil, nil
+func (db *DB) ListStories(ctx context.Context, userID uuid.UUID) ([]StoryPost, error) {
+	rows, err := db.Pool.Query(ctx, `
+		SELECT s.id, s.user_id, COALESCE(NULLIF(p.full_name,''),'You'), s.text, s.media_url, s.media_kind, s.created_at
+		FROM stories s JOIN profiles p ON p.user_id = s.user_id
+		WHERE s.created_at > now() - interval '24 hours'
+		ORDER BY s.created_at DESC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []StoryPost{{ID: "you", Name: "You", Initials: "+", IsYou: true}}
+	for rows.Next() {
+		var st StoryPost
+		if err := rows.Scan(&st.ID, &st.UserID, &st.Name, &st.Text, &st.MediaURL, &st.MediaKind, &st.CreatedAt); err != nil {
+			return nil, err
+		}
+		st.Initials = initials(st.Name)
+		st.IsYou = st.UserID == userID.String()
+		out = append(out, st)
+	}
+	return out, rows.Err()
 }
-func (db *DB) CreateStory(context.Context, uuid.UUID, string, string, string) (StoryPost, error) {
-	return StoryPost{}, fmt.Errorf("stories require memory store in this build")
+
+func (db *DB) CreateStory(ctx context.Context, userID uuid.UUID, text, mediaURL, mediaKind string) (StoryPost, error) {
+	if mediaKind == "" && mediaURL != "" {
+		mediaKind = "image"
+	}
+	var st StoryPost
+	err := db.Pool.QueryRow(ctx, `
+		INSERT INTO stories (user_id, text, media_url, media_kind) VALUES ($1,$2,$3,$4)
+		RETURNING id, user_id, text, media_url, media_kind, created_at
+	`, userID, text, mediaURL, mediaKind).Scan(&st.ID, &st.UserID, &st.Text, &st.MediaURL, &st.MediaKind, &st.CreatedAt)
+	if err != nil {
+		return StoryPost{}, err
+	}
+	_ = db.Pool.QueryRow(ctx, `SELECT COALESCE(NULLIF(full_name,''),'You') FROM profiles WHERE user_id=$1`, userID).Scan(&st.Name)
+	st.Initials = initials(st.Name)
+	st.IsYou = true
+	return st, nil
 }
 func (db *DB) RenameGroup(context.Context, uuid.UUID, uuid.UUID, string) (Conversation, error) {
 	return Conversation{}, fmt.Errorf("not in postgres yet")

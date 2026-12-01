@@ -27,7 +27,7 @@ Health:
 curl http://localhost:8080/v1/health
 ```
 
-Dev OTP is `1234`. Tap **Send code (SMS test)** in the app only when `TERMII_API_KEY` is set.
+For local development, set an explicit `DEV_OTP` in your `.env` (never in production). Tap **Send code (SMS test)** in the app only when `TERMII_API_KEY` is set.
 
 ## Host on Render (or similar)
 

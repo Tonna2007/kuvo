@@ -36,4 +36,13 @@ type Store interface {
 	SetGroupPhoto(ctx context.Context, userID, convID uuid.UUID, avatarURL string) (Conversation, error)
 	AddGroupMember(ctx context.Context, userID, convID uuid.UUID, username string) (Conversation, error)
 	SetGroupRole(ctx context.Context, userID, convID uuid.UUID, username, role string) (Conversation, error)
+	// Soma Study V1 (MCQ). Postgres implements these; the memory store
+	// returns "not implemented" — Study is a durable-backend feature.
+	CreateQuizSet(ctx context.Context, userID uuid.UUID, courseCode, title, sourceMediaKey string) (QuizSet, error)
+	ListQuizSets(ctx context.Context, campusID, courseCode string) ([]QuizSet, error)
+	GetQuizSet(ctx context.Context, setID uuid.UUID) (QuizSet, error)
+	CreateAttempt(ctx context.Context, userID, setID uuid.UUID, mode string, length int) (Attempt, []Question, error)
+	SubmitAnswers(ctx context.Context, userID, attemptID uuid.UUID, answers []AnswerInput, finish bool) (Attempt, []AnswerResult, error)
+	GetAttempt(ctx context.Context, userID, attemptID uuid.UUID) (AttemptDetail, error)
+	ListMyAttempts(ctx context.Context, userID uuid.UUID) ([]Attempt, error)
 }

@@ -60,8 +60,6 @@ Do it by hand:
 4. Environment:
    - `APP_ENV` = `prod`
    - `APP_STORE` = `postgres`
-   - `DEV_OTP` = `1234`
-   - `STRICT_OTP` = `0`
    - `CORS_ORIGINS` = `*`
    - `DATABASE_URL` → click **Add from database** / link **kuvo-db** (internal URL). Do not paste a Supabase key.
    - Leave JWT_SECRET / OTP_PEPPER to generate, or type long random strings.
@@ -92,7 +90,7 @@ Until this is set, files sit on the API container disk and vanish on restart.
 
 ## 4. Termii (skip)
 
-Leave `TERMII_API_KEY` empty. The app code is **1234**.  
+Leave `TERMII_API_KEY` empty for local development only, with an explicit `DEV_OTP` set. Never set a dev OTP in production.  
 Tap **Send code (SMS test)** only after you add a Termii key later.
 
 ---
