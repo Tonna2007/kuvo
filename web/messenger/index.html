@@ -294,6 +294,29 @@ a{color:var(--green)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .hidden-file{display:none}
 
+/* ============ AUTH / API ============ */
+.auth-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-top:18px;font-size:13.5px}
+.auth-bar .who{flex:1;min-width:180px;color:var(--muted);line-height:1.5}
+.auth-bar .who b{color:var(--dark)}
+.banner-offline{display:none;background:var(--red-soft);border:1px solid var(--red);color:#7A271A;border-radius:var(--radius);padding:12px 16px;margin-top:14px;font-size:13.5px;line-height:1.55;font-weight:600}
+.banner-offline.show{display:block}
+.banner-offline b{font-weight:800}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;max-width:520px}
+.field{margin-top:16px}
+.field label{display:block;font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);margin-bottom:8px}
+.field input{width:100%;border:1px solid var(--border);background:var(--card);border-radius:12px;min-height:50px;padding:0 16px;font-size:16px;color:var(--ink);outline:none}
+.field input:focus{border-color:var(--green)}
+.auth-msg{font-size:13.5px;line-height:1.55;margin-top:14px;color:var(--muted);display:none}
+.auth-msg.show{display:block}
+.auth-msg.err{color:var(--red);font-weight:600}
+.auth-msg.ok{color:var(--green);font-weight:600}
+.progress-list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.progress-item{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:14px}
+.progress-item .p-main{flex:1;min-width:180px}
+.progress-item .p-set{font-weight:700;color:var(--dark)}
+.progress-item .p-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.progress-item .p-score{font-family:"Fraunces";font-weight:900;font-size:18px;color:var(--green)}
+
 /* ============ RESPONSIVE ============ */
 @media (max-width:860px){
   .deck-grid,.mode-grid{grid-template-columns:1fr}
@@ -444,7 +467,7 @@ a{color:var(--green)}
           <div class="score-strip">
             <div class="cell"><div class="v" id="gistQuizzes">0</div><div class="l">Runs this visit</div></div>
             <div class="cell"><div class="v" id="gistBest">—</div><div class="l">Your best</div></div>
-            <div class="cell"><div class="v">15</div><div class="l">Questions live</div></div>
+            <div class="cell"><div class="v" id="gistQCount">15</div><div class="l">Questions live</div></div>
           </div>
           <div class="feed-actions">
             <button class="btn btn-green" data-nav="study">Open Soma Study</button>
@@ -559,6 +582,13 @@ a{color:var(--green)}
             <button class="btn btn-gold" data-nav="upload">+ Upload slides</button>
           </div>
 
+          <div class="auth-bar" id="studyAuthBar">
+            <span class="who" id="studyAuthStatus">Checking your Soma account…</span>
+            <button class="btn btn-green" id="studySignInBtn" style="min-height:38px">Sign in</button>
+            <button class="btn btn-ghost" id="studySignOutBtn" style="min-height:38px;display:none">Sign out</button>
+          </div>
+          <div class="banner-offline" id="offlineBanner" role="status"><b>Offline mode.</b> The Soma server could not be reached, so these decks are the ones saved on this device. You can still practise, but scores from offline runs are scored here and are not saved to your account.</div>
+
           <div class="stat-row">
             <div class="stat"><div class="v" id="statQuizzes">0</div><div class="l">Quizzes this visit</div></div>
             <div class="stat"><div class="v" id="statBest">—</div><div class="l">Best score</div></div>
@@ -588,6 +618,11 @@ a{color:var(--green)}
             </div>
             <p style="font-size:12.5px;color:var(--muted);margin-top:12px" id="selectedDeckLabel">Selected deck: Anatomy &amp; Microscopy</p>
           </div>
+
+          <h2 class="sec-title">My progress</h2>
+          <p class="sec-sub">Your saved attempts from the Soma server — set, mode, score and date.</p>
+          <div class="progress-list" id="progressList"><div class="progress-item"><span class="p-main"><span class="p-set">Loading…</span></span></div></div>
+          <div style="margin-top:12px"><button class="btn btn-ghost" id="refreshProgress" style="min-height:38px">Refresh progress</button></div>
 
           <h2 class="sec-title">More ways to study</h2>
           <p class="sec-sub">Flashcards arrive in full in V2 — the preview runs on the same decks.</p>
@@ -709,6 +744,43 @@ a{color:var(--green)}
       </div></div>
     </section>
 
+    <!-- ===== VIEW: SIGN IN ===== -->
+    <section class="view" id="view-auth">
+      <div class="study-wrap"><div class="study-inner" style="max-width:640px">
+        <button class="back-link" data-nav="study">← Back to Soma Study</button>
+        <h1 style="font-size:27px;color:var(--dark);margin-top:10px">Sign in to Soma</h1>
+        <p style="color:var(--muted);margin:8px 0 20px;font-size:14.5px;line-height:1.6">Sign in with your phone number to start a quiz and save your scores. We will send you a one-time code.</p>
+
+        <div class="auth-card" id="authSignedOut">
+          <div id="phoneStep">
+            <div class="field" style="margin-top:0">
+              <label for="authPhone">PHONE NUMBER, WITH COUNTRY CODE</label>
+              <input type="tel" id="authPhone" inputmode="tel" autocomplete="tel" placeholder="+233 20 000 0000">
+            </div>
+            <button class="btn btn-green" id="otpRequestBtn" style="width:100%;margin-top:18px">Send me a code</button>
+          </div>
+          <div id="codeStep" style="display:none">
+            <div class="field" style="margin-top:0">
+              <label for="authCode">ONE-TIME CODE</label>
+              <input type="text" id="authCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter the code">
+            </div>
+            <button class="btn btn-green" id="otpVerifyBtn" style="width:100%;margin-top:18px">Verify &amp; sign in</button>
+            <button class="btn btn-ghost" id="authBackBtn" style="width:100%;margin-top:10px">Use a different number</button>
+          </div>
+          <div class="auth-msg" id="authMsg" role="status"></div>
+        </div>
+
+        <div class="auth-card" id="authSignedIn" style="display:none">
+          <h2 style="font-size:19px;color:var(--dark)">You are signed in</h2>
+          <p style="color:var(--muted);font-size:14px;line-height:1.6;margin-top:6px" id="authWho">Signed in.</p>
+          <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+            <button class="btn btn-green" data-nav="study">Go to Soma Study</button>
+            <button class="btn btn-ghost" id="authSignOutBtn">Sign out</button>
+          </div>
+        </div>
+      </div></div>
+    </section>
+
     <!-- ===== VIEW: PROFILE ===== -->
     <section class="view" id="view-profile">
       <div class="study-wrap"><div class="study-inner" style="max-width:640px">
@@ -726,6 +798,10 @@ a{color:var(--green)}
           </div>
         </div>
         <div class="list-card">
+          <div class="list-row"><span class="lr-l">Soma account</span><span class="lr-v" id="profileAccount">Not signed in</span></div>
+          <button class="list-row" id="profileAuthBtn"><span class="lr-l" id="profileAuthLabel">Sign in to save quiz scores</span><span class="lr-v">→</span></button>
+        </div>
+        <div class="list-card">
           <div class="list-row"><span class="lr-l">Course focus</span><span class="lr-v">KSP 203 Basic Pharmacognosy</span></div>
           <div class="list-row"><span class="lr-l">Status</span><span class="lr-v">Studying when ready</span></div>
           <div class="list-row"><span class="lr-l">Study decks</span><span class="lr-v">3 decks · 15 questions</span></div>
@@ -736,7 +812,7 @@ a{color:var(--green)}
           <button class="list-row" data-nav="groups"><span class="lr-l">My groups</span><span class="lr-v">→</span></button>
           <button class="list-row" data-nav="gist"><span class="lr-l">Campus gist</span><span class="lr-v">→</span></button>
         </div>
-        <p style="color:var(--muted);font-size:12.5px;margin-top:18px;line-height:1.6">Front-end prototype in the app's own design. Accounts, saved history and cross-device scores arrive with the Soma backend.</p>
+        <p style="color:var(--muted);font-size:12.5px;margin-top:18px;line-height:1.6">Sign in with your phone number and your Soma Study scores and history save to your account on the Soma server. Chats here are still a local demo.</p>
       </div></div>
     </section>
 
@@ -843,7 +919,8 @@ var state = {
   view:"chats", activeChat:null, chatFilter:"all",
   selectedDeck:"anatomy", mode:"practice", len:10,
   quiz:null, stats:{quizzes:0, best:null, answered:0},
-  flashIdx:0, flashFlipped:false, lastResult:null
+  flashIdx:0, flashFlipped:false, lastResult:null,
+  pendingDeck:null, liveSets:null, offlineMode:false, setsLoaded:false
 };
 
 /* ================= HELPERS ================= */
@@ -853,10 +930,155 @@ function nowTime(){var d=new Date();var h=d.getHours(),m=d.getMinutes();var ap=h
 var toastTimer=null;
 function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600)}
 
+/* ================= SOMA API =================
+   Base URL resolution, in order:
+   1. window.SOMA_API_URL, when the host page sets it at runtime.
+   2. The build-time placeholder below — the hosting deploy replaces
+      this token with the SOMA_API_URL environment variable.
+   3. A fallback default so the preview works before hosting is set up.
+   No endpoint code below hardcodes a host; everything goes through api(). */
+function somaApiUrl(){
+  if(window.SOMA_API_URL&&String(window.SOMA_API_URL).indexOf("http")===0)return String(window.SOMA_API_URL).replace(/\/+$/,"");
+  var buildUrl="__SOMA_API_URL__";
+  if(buildUrl&&buildUrl.charAt(0)!=="_"&&buildUrl.indexOf("http")===0)return buildUrl.replace(/\/+$/,"");
+  return "https://kuvo-production-7e2a1de9.up.railway.app";
+}
+var SOMA_API=somaApiUrl();
+var TOKEN_KEY="soma_access_token", USER_KEY="soma_user";
+function getToken(){try{return localStorage.getItem(TOKEN_KEY)||""}catch(e){return ""}}
+function getUser(){try{var u=localStorage.getItem(USER_KEY);return u?JSON.parse(u):null}catch(e){return null}}
+function isSignedIn(){return !!getToken()}
+function saveAuth(token,user){
+  try{localStorage.setItem(TOKEN_KEY,token);if(user)localStorage.setItem(USER_KEY,JSON.stringify(user))}catch(e){}
+  updateAuthUI();
+}
+function clearAuth(){
+  try{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY)}catch(e){}
+  updateAuthUI();
+}
+function userLabel(){
+  var u=getUser();if(!u)return "";
+  return u.username?("@"+String(u.username).replace(/^@/,"")):(u.name||u.phone||"your account");
+}
+function api(path,opts){
+  opts=opts||{};
+  var headers={"Content-Type":"application/json"};
+  var tok=getToken();
+  if(tok)headers["Authorization"]="Bearer "+tok;
+  if(opts.headers){Object.keys(opts.headers).forEach(function(k){headers[k]=opts.headers[k]})}
+  var init={method:opts.method||"GET",headers:headers};
+  if(opts.body!==undefined)init.body=JSON.stringify(opts.body);
+  return fetch(SOMA_API+path,init).then(function(res){
+    return res.text().then(function(txt){
+      var data=null;
+      if(txt){try{data=JSON.parse(txt)}catch(e){data=null}}
+      if(!res.ok){
+        var msg=(data&&(data.message||data.error))?String(data.message||data.error):"";
+        var err=new Error(msg||("Request failed ("+res.status+")"));
+        err.status=res.status;err.friendly=msg;
+        throw err;
+      }
+      return data;
+    });
+  });
+}
+function friendlyErr(err,fallback){
+  if(err&&err.status===401)return "Your sign-in has expired or was not accepted. Please sign in again.";
+  if(err&&err.friendly&&err.friendly.length<140)return err.friendly;
+  return fallback;
+}
+function unwrap(data){
+  if(!data)return data;
+  if(data.data!==undefined&&!Array.isArray(data))return data.data;
+  return data;
+}
+function unwrapList(data){
+  data=unwrap(data);
+  if(Array.isArray(data))return data;
+  if(!data)return [];
+  return data.sets||data.items||data.attempts||data.results||data.list||[];
+}
+
+/* ================= AUTH UI ================= */
+function updateAuthUI(){
+  var signed=isSignedIn(), label=userLabel();
+  var status=$("studyAuthStatus");
+  if(status)status.innerHTML=signed?("Signed in as <b>"+esc(label)+"</b> — quiz scores save to your account."):("You are not signed in. <b>Sign in</b> to start a quiz and save your scores.");
+  var si=$("studySignInBtn"),so=$("studySignOutBtn");
+  if(si)si.style.display=signed?"none":"inline-flex";
+  if(so)so.style.display=signed?"inline-flex":"none";
+  var pa=$("profileAccount");if(pa)pa.textContent=signed?label:"Not signed in";
+  var pl=$("profileAuthLabel");if(pl)pl.textContent=signed?"Sign out":"Sign in to save quiz scores";
+  var ain=$("authSignedIn"),aout=$("authSignedOut");
+  if(ain)ain.style.display=signed?"block":"none";
+  if(aout)aout.style.display=signed?"none":"block";
+  var who=$("authWho");if(who&&signed)who.textContent="Signed in as "+label+". Your Soma Study scores and history save to this account.";
+}
+function requireSignIn(deckId){
+  if(isSignedIn())return true;
+  state.pendingDeck=deckId||state.selectedDeck;
+  showView("auth");
+  setAuthMsg("Sign in first — then your quiz starts and the score is saved to your account.","");
+  return false;
+}
+function setAuthMsg(msg,kind){
+  var m=$("authMsg");if(!m)return;
+  m.textContent=msg;m.className="auth-msg"+(msg?" show":"")+(kind?" "+kind:"");
+}
+function requestOtp(){
+  var phone=$("authPhone").value.trim();
+  if(phone.length<7){setAuthMsg("Enter your phone number with the country code, for example +233…","err");return}
+  var btn=$("otpRequestBtn");btn.disabled=true;btn.textContent="Sending…";
+  api("/v1/auth/otp/request",{method:"POST",body:{phone:phone,phone_number:phone}}).then(function(){
+    btn.disabled=false;btn.textContent="Send me a code";
+    $("phoneStep").style.display="none";$("codeStep").style.display="block";
+    setAuthMsg("Code sent to "+phone+". Enter it below.","ok");
+    $("authCode").focus();
+  }).catch(function(err){
+    btn.disabled=false;btn.textContent="Send me a code";
+    setAuthMsg(friendlyErr(err,"We could not send a code just now. Check the number and your connection, then try again."),"err");
+  });
+}
+function verifyOtp(){
+  var phone=$("authPhone").value.trim();
+  var code=$("authCode").value.trim();
+  if(!code){setAuthMsg("Enter the code you received.","err");return}
+  var btn=$("otpVerifyBtn");btn.disabled=true;btn.textContent="Verifying…";
+  api("/v1/auth/otp/verify",{method:"POST",body:{phone:phone,phone_number:phone,code:code,otp:code}}).then(function(data){
+    btn.disabled=false;btn.textContent="Verify & sign in";
+    var d=unwrap(data)||{};
+    var token=d.access_token||d.token||d.jwt||(d.session&&d.session.access_token)||"";
+    if(!token){setAuthMsg("That code was accepted but no sign-in token came back. Please try again.","err");return}
+    var u=d.user||d.profile||{};
+    var user={username:u.username||u.handle||d.username||"",name:u.name||u.display_name||d.name||"",phone:u.phone||phone};
+    if(!user.username&&!user.name)user.name=phone;
+    saveAuth(token,user);
+    setAuthMsg("","");$("codeStep").style.display="none";$("phoneStep").style.display="block";$("authCode").value="";
+    toast("Signed in as "+userLabel()+".");
+    state.setsLoaded=false;
+    var pending=state.pendingDeck;state.pendingDeck=null;
+    showView("study");
+    loadSets().then(function(){
+      if(!pending)return;
+      if(state.liveSets&&!state.liveSets.some(function(s){return String(s.id)===String(pending)}))pending=state.selectedDeck;
+      startQuiz(pending);
+    });
+  }).catch(function(err){
+    btn.disabled=false;btn.textContent="Verify & sign in";
+    setAuthMsg(friendlyErr(err,"That code did not work. Check it and try again."),"err");
+  });
+}
+function signOut(){
+  clearAuth();
+  state.liveSets=null;state.setsLoaded=false;state.offlineMode=false;
+  renderDecks();renderProgress();
+  toast("Signed out.");
+}
+
 /* ================= NAVIGATION — four tabs: Chats, Gist, Groups, Calls ================= */
-var VIEW_IDS={chats:"view-chats",gist:"view-gist",groups:"view-groups",calls:"view-calls",study:"view-study",quiz:"view-quiz",result:"view-result",upload:"view-upload",flashcards:"view-flashcards",profile:"view-profile"};
+var VIEW_IDS={chats:"view-chats",gist:"view-gist",groups:"view-groups",calls:"view-calls",study:"view-study",quiz:"view-quiz",result:"view-result",upload:"view-upload",flashcards:"view-flashcards",profile:"view-profile",auth:"view-auth"};
 function navKeyFor(name){
-  if(name==="study"||name==="quiz"||name==="result"||name==="upload"||name==="flashcards")return "gist";
+  if(name==="study"||name==="quiz"||name==="result"||name==="upload"||name==="flashcards"||name==="auth")return "gist";
   if(name==="profile")return "";
   return name;
 }
@@ -867,6 +1089,8 @@ function showView(name){
   document.querySelectorAll(".nav-btn").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-nav")===nk)});
   if(name==="chats"){renderChatList()}
   if(name==="groups"){renderGroups()}
+  if(name==="study"){updateAuthUI();loadSets();loadProgress()}
+  if(name==="profile"||name==="auth"){updateAuthUI()}
   window.scrollTo(0,0);
 }
 function bindNav(scope){
@@ -881,6 +1105,16 @@ function bindNav(scope){
 }
 bindNav(document);
 $("railProfile").addEventListener("click",function(){showView("profile")});
+$("otpRequestBtn").addEventListener("click",requestOtp);
+$("otpVerifyBtn").addEventListener("click",verifyOtp);
+$("authCode").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();verifyOtp()}});
+$("authPhone").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();requestOtp()}});
+$("authBackBtn").addEventListener("click",function(){$("codeStep").style.display="none";$("phoneStep").style.display="block";setAuthMsg("","")});
+$("studySignInBtn").addEventListener("click",function(){showView("auth")});
+$("studySignOutBtn").addEventListener("click",signOut);
+$("authSignOutBtn").addEventListener("click",function(){signOut();showView("study")});
+$("profileAuthBtn").addEventListener("click",function(){if(isSignedIn()){signOut()}else{showView("auth")}});
+$("refreshProgress").addEventListener("click",function(){loadProgress(true)});
 $("fabChats").addEventListener("click",function(){toast("New chat — pick a person from your campus contacts.")});
 $("fabGist").addEventListener("click",function(){toast("New gist — posts and stories ride on the backend.")});
 $("fabGroups").addEventListener("click",function(){toast("New group — name it, add members, done.")});
@@ -1006,16 +1240,115 @@ $("msgInput").addEventListener("input",function(){this.style.height="auto";this.
 
 /* ================= STUDY HOME ================= */
 function deckCount(id){return id==="mixed"?QUESTIONS.length:QUESTIONS.filter(function(q){return q.deck===id}).length}
+function activeDecks(){
+  if(state.liveSets&&state.liveSets.length)return state.liveSets;
+  return DECKS;
+}
+function deckById(id){
+  var list=activeDecks();
+  for(var i=0;i<list.length;i++){if(String(list[i].id)===String(id))return list[i]}
+  return DECKS.find(function(d){return d.id===id})||list[0];
+}
+function normalizeSet(s,i){
+  return {
+    id:s.id||s.set_id||s.slug||("set-"+i),
+    num:String(i+1).padStart(2,"0"),
+    name:s.title||s.name||"KSP 203 set",
+    desc:s.description||s.desc||((s.course_code||"KSP 203")+" · From Dr Anokwah's slides."),
+    count:(s.question_count!==undefined?s.question_count:(s.count!==undefined?s.count:(s.questions? s.questions.length : null)))
+  };
+}
+function loadSets(){
+  if(state.setsLoaded&&state.liveSets)return Promise.resolve();
+  if(state._setsPromise)return state._setsPromise;
+  state.setsLoaded=true;
+  var p=api("/v1/study/sets?course_code=KSP%20203").then(function(data){
+    var list=unwrapList(data).map(normalizeSet).filter(function(s){return s.name});
+    if(!list.length)throw new Error("empty");
+    state.liveSets=list;state.offlineMode=false;
+    $("offlineBanner").classList.remove("show");
+    if(!list.some(function(s){return String(s.id)===String(state.selectedDeck)})){
+      state.selectedDeck=list[0].id;
+      $("selectedDeckLabel").textContent="Selected deck: "+list[0].name;
+    }
+    var total=list.reduce(function(sum,s){return sum+(s.count||0)},0);
+    if(total>0)$("gistQCount").textContent=total;
+    renderDecks();
+  }).catch(function(err){
+    state.liveSets=null;state.offlineMode=true;state.setsLoaded=false;
+    $("offlineBanner").classList.add("show");
+    if(!DECKS.some(function(d){return d.id===state.selectedDeck})){
+      state.selectedDeck="anatomy";
+      $("selectedDeckLabel").textContent="Selected deck: Anatomy & Microscopy";
+    }
+    renderDecks();
+    if(err&&err.status===401&&!isSignedIn()){
+      /* Sets need a signed-in account on the server; the decks below are
+         the on-device preview until the user signs in. */
+      $("offlineBanner").innerHTML="<b>Sign in to load the live decks.</b> The decks below are the on-device preview. Sign in and your KSP 203 sets, questions and saved scores come from the Soma server.";
+    }else{
+      $("offlineBanner").innerHTML="<b>Offline mode.</b> The Soma server could not be reached, so these decks are the ones saved on this device. You can still practise, but scores from offline runs are scored here and are not saved to your account.";
+    }
+  });
+  p.then(function(){state._setsPromise=null},function(){state._setsPromise=null});
+  state._setsPromise=p;
+  return p;
+}
 function renderDecks(){
-  $("deckGrid").innerHTML=DECKS.map(function(d){
-    return '<button class="deck" data-deck="'+d.id+'"><span class="d-ic">'+d.num+'</span><h3>'+esc(d.name)+'</h3><p>'+esc(d.desc)+'</p><span class="d-meta"><span class="tag green">'+deckCount(d.id)+' questions</span>'+(state.selectedDeck===d.id?'<span class="tag" style="background:var(--green);color:#fff">SELECTED</span>':"")+'</span></button>';
+  var list=activeDecks();
+  $("deckGrid").innerHTML=list.map(function(d){
+    var count=(d.count!==undefined&&d.count!==null)?d.count:deckCount(d.id);
+    return '<button class="deck" data-deck="'+esc(String(d.id))+'"><span class="d-ic">'+esc(d.num||"")+'</span><h3>'+esc(d.name)+'</h3><p>'+esc(d.desc)+'</p><span class="d-meta"><span class="tag green">'+count+' questions</span>'+(state.offlineMode?'<span class="tag gold">OFFLINE</span>':'<span class="tag green">LIVE</span>')+(String(state.selectedDeck)===String(d.id)?'<span class="tag" style="background:var(--green);color:#fff">SELECTED</span>':"")+'</span></button>';
   }).join("");
   document.querySelectorAll("[data-deck]").forEach(function(b){
     b.addEventListener("click",function(){
       state.selectedDeck=b.getAttribute("data-deck");
-      $("selectedDeckLabel").textContent="Selected deck: "+DECKS.find(function(d){return d.id===state.selectedDeck}).name;
+      var d=deckById(state.selectedDeck);
+      $("selectedDeckLabel").textContent="Selected deck: "+(d?d.name:state.selectedDeck);
       renderDecks();
     });
+  });
+}
+/* ---- My progress: GET /v1/study/me/attempts ---- */
+function fmtDate(v){
+  if(!v)return "";
+  var d=new Date(v);
+  if(isNaN(d.getTime()))return String(v);
+  return d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})+" · "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+}
+function renderProgress(items){
+  var box=$("progressList");if(!box)return;
+  if(!isSignedIn()){
+    box.innerHTML='<div class="progress-item"><span class="p-main"><span class="p-set">Sign in to see your saved progress</span><div class="p-sub">Attempts you finish while signed in are saved on the Soma server.</div></span><button class="btn btn-green" style="min-height:38px" onclick="showView(\'auth\')">Sign in</button></div>';
+    return;
+  }
+  if(items===undefined){
+    box.innerHTML='<div class="progress-item"><span class="p-main"><span class="p-set">Loading your attempts…</span></span></div>';
+    return;
+  }
+  if(!items.length){
+    box.innerHTML='<div class="progress-item"><span class="p-main"><span class="p-set">No saved attempts yet</span><div class="p-sub">Finish a quiz while signed in and it will appear here.</div></span></div>';
+    return;
+  }
+  box.innerHTML=items.map(function(a){
+    var setName=(a.set&&(a.set.title||a.set.name))||a.set_title||a.set_name||a.deck_name||"KSP 203 set";
+    var mode=a.mode||"practice";
+    var total=(a.total!==undefined?a.total:(a.total_questions!==undefined?a.total_questions:(a.question_count!==undefined?a.question_count:"")));
+    var score=(a.score!==undefined?a.score:(a.correct!==undefined?a.correct:(a.correct_count!==undefined?a.correct_count:"")));
+    var pct=(a.percentage!==undefined?a.percentage:(a.pct!==undefined?a.pct:(total&&score!==""?Math.round((score/total)*100):null)));
+    var scoreTxt=(pct!==null&&pct!==undefined)?(pct+"%"+(total?(" · "+score+"/"+total):"")):((score!==""&&total)?(score+"/"+total):"Finished");
+    var when=fmtDate(a.finished_at||a.completed_at||a.created_at||a.started_at||a.date);
+    return '<div class="progress-item"><span class="p-main"><span class="p-set">'+esc(setName)+'</span><div class="p-sub">'+esc(mode==="timed"?"Timed Sprint":"Practice")+(when?(" · "+esc(when)):"")+'</div></span><span class="p-score">'+esc(scoreTxt)+'</span></div>';
+  }).join("");
+}
+function loadProgress(manual){
+  if(!isSignedIn()){renderProgress();return Promise.resolve()}
+  if(manual)renderProgress(undefined);
+  return api("/v1/study/me/attempts").then(function(data){
+    renderProgress(unwrapList(data));
+  }).catch(function(err){
+    var box=$("progressList");if(!box)return;
+    box.innerHTML='<div class="progress-item"><span class="p-main"><span class="p-set">Progress could not be loaded</span><div class="p-sub">'+esc(friendlyErr(err,"The server could not be reached just now. Try Refresh in a moment."))+'</div></span></div>';
   });
 }
 function renderStats(){
@@ -1041,15 +1374,73 @@ $("startMixed").addEventListener("click",function(){startQuiz("mixed")});
 
 /* ================= QUIZ ================= */
 function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function quizLengthValue(){return state.len===0?"all":state.len}
 function startQuiz(deckId){
+  /* Not signed in? The sign-in view comes first, whatever the deck. */
+  if(!requireSignIn(deckId))return;
+  /* Mixed Sprint has no single server set — it runs as a clearly
+     labelled offline run on the on-device decks. */
+  if(deckId==="mixed"){
+    if(state.liveSets)toast("Mixed Sprint runs offline in this preview — pick a deck for a saved, server-scored run.");
+    startOfflineQuiz("mixed");
+    return;
+  }
+  if(state.offlineMode){
+    startOfflineQuiz(deckId);
+    return;
+  }
+  startOnlineQuiz(deckId);
+}
+function startOfflineQuiz(deckId){
+  if(deckId!=="mixed"&&!DECKS.some(function(d){return d.id===deckId})){
+    var liveDeck=deckById(deckId);
+    var byName=liveDeck?DECKS.find(function(d){return d.name===liveDeck.name}):null;
+    deckId=byName?byName.id:"anatomy";
+  }
   var pool=deckId==="mixed"?QUESTIONS.slice():QUESTIONS.filter(function(q){return q.deck===deckId});
   pool=shuffle(pool);
   if(state.len>0)pool=pool.slice(0,Math.min(state.len,pool.length));
-  var deckName=DECKS.find(function(d){return d.id===deckId}).name;
-  state.quiz={deckId:deckId,deckName:deckName,qs:pool,idx:0,score:0,answers:[],startedAt:Date.now(),timer:null,timeLeft:45,answered:false};
-  $("quizTitle").textContent=deckName+(state.mode==="timed"?" · Timed Sprint":" · Practice");
+  var found=DECKS.find(function(d){return d.id===deckId});
+  var deckName=found?found.name:"KSP 203";
+  var qs=pool.map(function(q){return {id:null,q:q.q,opts:q.opts,a:q.a,why:q.why,deck:q.deck,deckName:(DECKS.find(function(d){return d.id===q.deck})||{}).name||deckName}});
+  state.quiz={online:false,deckId:deckId,deckName:deckName+(deckId==="mixed"?"":"") ,qs:qs,idx:0,score:0,answers:[],startedAt:Date.now(),timer:null,timeLeft:45,answered:false};
+  $("offlineBanner").classList.add("show");state.offlineMode=true;
+  $("quizTitle").textContent=deckName+(state.mode==="timed"?" · Timed Sprint":" · Practice")+" · Offline";
   showView("quiz");
   renderQuestion();
+}
+function normalizeQuestion(raw,deckName){
+  var opts=raw.options||raw.choices||raw.opts||[];
+  return {
+    id:raw.id||raw.question_id||null,
+    q:raw.question||raw.prompt||raw.text||raw.stem||"",
+    opts:opts,
+    deckName:raw.deck_name||deckName
+  };
+}
+function startOnlineQuiz(deckId){
+  var deck=deckById(deckId);
+  var deckName=deck?deck.name:"KSP 203 set";
+  toast("Starting your quiz…");
+  api("/v1/study/sets/"+encodeURIComponent(deckId)+"/attempts",{method:"POST",body:{mode:state.mode,length:quizLengthValue()}}).then(function(data){
+    var d=unwrap(data)||{};
+    var attemptId=d.id||d.attempt_id||(d.attempt&&(d.attempt.id||d.attempt.attempt_id))||null;
+    var rawQs=d.questions||(d.attempt&&d.attempt.questions)||d.items||[];
+    if(!attemptId||!rawQs.length)throw new Error("no-attempt");
+    var qs=rawQs.map(function(r){return normalizeQuestion(r,deckName)});
+    state.quiz={online:true,attemptId:attemptId,deckId:deckId,deckName:deckName,qs:qs,idx:0,score:0,answers:[],startedAt:Date.now(),timer:null,timeLeft:45,answered:false,submitting:false};
+    $("quizTitle").textContent=deckName+(state.mode==="timed"?" · Timed Sprint":" · Practice");
+    showView("quiz");
+    renderQuestion();
+  }).catch(function(err){
+    if(err&&err.status===401){requireSignIn(deckId);return}
+    toast("The server could not start that quiz — switching to offline mode.");
+    state.offlineMode=true;state.liveSets=null;state.setsLoaded=false;
+    $("offlineBanner").classList.add("show");
+    /* Fall back to the on-device deck with a matching name when there is one. */
+    var match=DECKS.find(function(d){return d.name===deckName});
+    startOfflineQuiz(match?match.id:"anatomy");
+  });
 }
 function stopTimer(){if(state.quiz&&state.quiz.timer){clearInterval(state.quiz.timer);state.quiz.timer=null}}
 function startTimer(){
@@ -1067,7 +1458,7 @@ function startTimer(){
 function renderQuestion(){
   var qz=state.quiz,q=qz.qs[qz.idx];
   qz.answered=false;
-  $("qDeck").textContent=DECKS.find(function(d){return d.id===q.deck}).name;
+  $("qDeck").textContent=q.deckName||qz.deckName;
   $("qText").textContent=q.q;
   $("quizCount").textContent="Question "+(qz.idx+1)+" of "+qz.qs.length;
   $("quizScoreLive").textContent=state.mode==="practice"?"Score: "+qz.score:"Answered: "+qz.answers.length;
@@ -1084,6 +1475,11 @@ function renderQuestion(){
   startTimer();
 }
 function answerQuestion(choice){
+  var qz=state.quiz;if(!qz||qz.answered||qz.submitting)return;
+  if(qz.online){answerOnline(choice);return}
+  answerOffline(choice);
+}
+function answerOffline(choice){
   var qz=state.quiz;if(!qz||qz.answered)return;
   qz.answered=true;stopTimer();
   var q=qz.qs[qz.idx];
@@ -1099,7 +1495,7 @@ function answerQuestion(choice){
   var box=$("explainBox");
   if(state.mode==="practice"){
     box.className="explain show "+(correct?"good":"bad");
-    box.innerHTML="<b>"+(choice===-1?"Time up. ":"")+(correct?"Correct":"Not quite — the answer is "+["A","B","C","D"][q.a]+".")+"</b>"+esc(q.why);
+    box.innerHTML="<b>"+(choice===-1?"Time up. ":"")+(correct?"Correct":"Not quite — the answer is "+["A","B","C","D"][q.a]+".")+"</b>"+esc(q.why||"");
   }else{
     box.className="explain show good";
     box.innerHTML="<b>Locked in.</b>In Timed Sprint your score is revealed at the end — keep moving.";
@@ -1107,6 +1503,89 @@ function answerQuestion(choice){
   $("quizScoreLive").textContent=state.mode==="practice"?"Score: "+qz.score:"Answered: "+qz.answers.length;
   $("nextBtn").disabled=false;
   renderStats();
+}
+/* ---- Online answering: the server marks everything ---- */
+function extractResultFor(data,questionId){
+  var d=unwrap(data);
+  if(!d)return null;
+  var list=d.results||d.answers||d.marked||null;
+  if(Array.isArray(list)){
+    for(var i=0;i<list.length;i++){
+      if(String(list[i].question_id||list[i].id||"")===String(questionId))return list[i];
+    }
+    return list[0]||null;
+  }
+  if(d.result)return d.result;
+  if(d.correct!==undefined||d.is_correct!==undefined||d.correct_index!==undefined||d.correct_answer!==undefined)return d;
+  return null;
+}
+function resultCorrectIndex(r){
+  if(!r)return null;
+  if(r.correct_index!==undefined)return r.correct_index;
+  if(r.correct_answer_index!==undefined)return r.correct_answer_index;
+  if(typeof r.correct_answer==="number")return r.correct_answer;
+  return null;
+}
+function resultIsCorrect(r,choice){
+  if(!r)return null;
+  if(r.correct!==undefined)return !!r.correct;
+  if(r.is_correct!==undefined)return !!r.is_correct;
+  var ci=resultCorrectIndex(r);
+  if(ci!==null)return choice===ci;
+  return null;
+}
+function answerOnline(choice){
+  var qz=state.quiz;
+  qz.answered=true;stopTimer();
+  var q=qz.qs[qz.idx];
+  var isLast=qz.idx===qz.qs.length-1;
+  state.stats.answered++;
+  document.querySelectorAll("[data-opt]").forEach(function(b){b.disabled=true});
+  if(state.mode==="timed"){
+    /* Timed Sprint: collect everything, submit once at the end. */
+    qz.answers.push({q:q,choice:choice,correct:null});
+    var boxT=$("explainBox");
+    boxT.className="explain show good";
+    boxT.innerHTML="<b>Locked in.</b>In Timed Sprint your score is revealed at the end — keep moving.";
+    $("quizScoreLive").textContent="Answered: "+qz.answers.length;
+    $("nextBtn").disabled=false;
+    renderStats();
+    return;
+  }
+  /* Practice: submit this answer now and let the server mark it. */
+  qz.submitting=true;
+  var box=$("explainBox");
+  box.className="explain show good";box.innerHTML="<b>Checking with the server…</b>";
+  api("/v1/study/attempts/"+encodeURIComponent(qz.attemptId)+"/answers",{method:"POST",body:{answers:[{question_id:q.id,chosen_index:choice}],finish:isLast}}).then(function(data){
+    qz.submitting=false;
+    var r=extractResultFor(data,q.id);
+    var correct=resultIsCorrect(r,choice);
+    var ci=resultCorrectIndex(r);
+    if(correct)qz.score++;
+    var d=unwrap(data)||{};
+    if(typeof d.score==="number"&&d.total!==undefined)qz.score=d.score;
+    if(typeof d.correct_count==="number")qz.score=d.correct_count;
+    qz.answers.push({q:q,choice:choice,correct:correct,correctIndex:ci,why:(r&&(r.explanation||r.why))||""});
+    document.querySelectorAll("[data-opt]").forEach(function(b){
+      var i=parseInt(b.getAttribute("data-opt"),10);
+      if(ci!==null&&i===ci)b.classList.add("correct");
+      else if(i===choice&&correct===false)b.classList.add("wrong");
+      else if(i===choice&&correct===true)b.classList.add("correct");
+    });
+    var why=(r&&(r.explanation||r.why))||"";
+    box.className="explain show "+(correct===false?"bad":"good");
+    box.innerHTML="<b>"+(choice===-1?"Time up. ":"")+(correct===true?"Correct":correct===false?("Not quite"+(ci!==null?(" — the answer is "+["A","B","C","D"][ci]+"."):".")):"Answer saved.")+"</b>"+esc(why);
+    $("quizScoreLive").textContent="Score: "+qz.score;
+    $("nextBtn").disabled=false;
+    renderStats();
+  }).catch(function(err){
+    qz.submitting=false;
+    qz.answers.push({q:q,choice:choice,correct:null,correctIndex:null,why:""});
+    box.className="explain show bad";
+    box.innerHTML="<b>That answer could not be saved.</b>"+esc(friendlyErr(err,"The server could not be reached for that answer. You can keep going — the review at the end shows what the server has."))+"";
+    $("nextBtn").disabled=false;
+    renderStats();
+  });
 }
 $("nextBtn").addEventListener("click",function(){
   var qz=state.quiz;if(!qz)return;
@@ -1117,15 +1596,99 @@ $("quizQuit").addEventListener("click",function(){stopTimer();state.quiz=null;sh
 function finishQuiz(){
   stopTimer();
   var qz=state.quiz;
+  if(qz&&qz.online){finishOnlineQuiz();return}
+  finishOfflineQuiz();
+}
+function finishOnlineQuiz(){
+  var qz=state.quiz;
+  $("nextBtn").disabled=true;$("nextBtn").textContent="Scoring on the server…";
+  var submit;
+  if(state.mode==="timed"){
+    var payload=qz.answers.filter(function(a){return a.choice!==null&&a.choice!==undefined}).map(function(a){return {question_id:a.q.id,chosen_index:a.choice}});
+    submit=api("/v1/study/attempts/"+encodeURIComponent(qz.attemptId)+"/answers",{method:"POST",body:{answers:payload,finish:true}});
+  }else{
+    /* Practice answers were submitted per question, the last with finish:true. */
+    submit=Promise.resolve(null);
+  }
+  submit.then(function(data){
+    var d=unwrap(data)||{};
+    var serverScore=(typeof d.score==="number")?d.score:(typeof d.correct_count==="number"?d.correct_count:null);
+    var serverTotal=(typeof d.total==="number")?d.total:(typeof d.total_questions==="number"?d.total_questions:qz.qs.length);
+    if(serverScore!==null)qz.score=serverScore;
+    if(serverTotal)qz.totalFromServer=serverTotal;
+    return api("/v1/study/attempts/"+encodeURIComponent(qz.attemptId)).catch(function(){return null});
+  }).then(function(reviewData){
+    renderOnlineResult(reviewData);
+    loadProgress();
+  }).catch(function(err){
+    toast(friendlyErr(err,"The server could not score that run just now."));
+    renderOnlineResult(null);
+    loadProgress();
+  });
+}
+function normalizeReview(data,qz){
+  var d=unwrap(data);
+  if(!d)return null;
+  var items=d.questions||d.answers||d.review||d.items||(d.attempt&&(d.attempt.questions||d.attempt.answers))||null;
+  if(!Array.isArray(items)||!items.length)return null;
+  return items.map(function(it){
+    var opts=it.options||it.choices||it.opts||[];
+    var chosen=(it.chosen_index!==undefined?it.chosen_index:(it.chosen!==undefined?it.chosen:(it.selected_index!==undefined?it.selected_index:null)));
+    var ci=resultCorrectIndex(it);
+    if(ci===null&&typeof it.correct_answer==="string"&&opts.length){var ix=opts.indexOf(it.correct_answer);if(ix>=0)ci=ix}
+    var correct=resultIsCorrect(it,chosen);
+    if(correct===null&&ci!==null&&chosen!==null)correct=(chosen===ci);
+    return {
+      qText:it.question||it.prompt||it.text||it.stem||"",
+      opts:opts,chosen:chosen,correctIndex:ci,correct:correct,
+      why:it.explanation||it.why||""
+    };
+  });
+}
+function renderOnlineResult(reviewData){
+  var qz=state.quiz;
+  var total=qz.totalFromServer||qz.qs.length;
+  var pct=total?Math.round((qz.score/total)*100):0;
+  var secs=Math.round((Date.now()-qz.startedAt)/1000);
+  var timeStr=secs>=60?Math.floor(secs/60)+"m "+(secs%60)+"s":secs+"s";
+  state.stats.quizzes++;
+  if(state.stats.best===null||pct>state.stats.best)state.stats.best=pct;
+  var review=normalizeReview(reviewData,qz);
+  state.lastResult={pct:pct,correct:qz.score,total:total,time:timeStr,deckName:qz.deckName,deckId:qz.deckId,mode:state.mode==="timed"?"Timed Sprint":"Practice",answers:qz.answers,online:true};
+  $("rScore").textContent=pct+"%";
+  $("rVerdict").textContent=pct>=80?"Sharp work — exam ready.":pct>=60?"Solid. A little more polish.":pct>=40?"Getting there — review the misses below.":"Tough run — the review below is where the marks are.";
+  $("rTopic").textContent=qz.deckName+" · KSP 203 Basic Pharmacognosy · Saved to your account";
+  $("rCorrect").textContent=qz.score+"/"+total;
+  $("rTime").textContent=timeStr;
+  $("rMode").textContent=state.lastResult.mode;
+  if(review){
+    $("reviewList").innerHTML=review.map(function(a,i){
+      var chosenTxt=(a.chosen===null||a.chosen===-1||a.chosen===undefined)?"(no answer)":(a.opts[a.chosen]||"");
+      var correctTxt=(a.correctIndex!==null&&a.opts[a.correctIndex])?a.opts[a.correctIndex]:(a.correctIndex!==null?("Option "+["A","B","C","D"][a.correctIndex]):"");
+      return '<div class="review-item'+(a.correct?"":" missed")+'"><div class="rq">'+(i+1)+". "+esc(a.qText)+'</div><div class="ra">'+(a.correct?"You got it. ":("You picked: <b>"+esc(chosenTxt)+"</b> · Correct: "))+'<b>'+esc(correctTxt)+'</b>'+(a.why?("<br>"+esc(a.why)):"")+'</div></div>';
+    }).join("");
+  }else{
+    $("reviewList").innerHTML=qz.answers.map(function(a,i){
+      var ci=a.correctIndex;
+      var correctTxt=(ci!==null&&ci!==undefined&&a.q.opts[ci])?a.q.opts[ci]:"";
+      return '<div class="review-item'+(a.correct?"":" missed")+'"><div class="rq">'+(i+1)+". "+esc(a.q.q)+'</div><div class="ra">'+(a.correct===true?"Marked correct by the server.":a.correct===false?("You picked: <b>"+(a.choice===-1?"(no answer)":esc(a.q.opts[a.choice]||""))+"</b>"+(correctTxt?(" · Correct: <b>"+esc(correctTxt)+"</b>"):"")):"Answer saved on the server.")+(a.why?("<br>"+esc(a.why)):"")+'</div></div>';
+    }).join("");
+  }
+  renderStats();
+  showView("result");
+}
+function finishOfflineQuiz(){
+  stopTimer();
+  var qz=state.quiz;
   var pct=Math.round((qz.score/qz.qs.length)*100);
   var secs=Math.round((Date.now()-qz.startedAt)/1000);
   var timeStr=secs>=60?Math.floor(secs/60)+"m "+(secs%60)+"s":secs+"s";
   state.stats.quizzes++;
   if(state.stats.best===null||pct>state.stats.best)state.stats.best=pct;
-  state.lastResult={pct:pct,correct:qz.score,total:qz.qs.length,time:timeStr,deckName:qz.deckName,deckId:qz.deckId,mode:state.mode==="timed"?"Timed Sprint":"Practice",answers:qz.answers};
+  state.lastResult={pct:pct,correct:qz.score,total:qz.qs.length,time:timeStr,deckName:qz.deckName,deckId:qz.deckId,mode:state.mode==="timed"?"Timed Sprint":"Practice",answers:qz.answers,online:false};
   $("rScore").textContent=pct+"%";
   $("rVerdict").textContent=pct>=80?"Sharp work — exam ready.":pct>=60?"Solid. A little more polish.":pct>=40?"Getting there — review the misses below.":"Tough run — the review below is where the marks are.";
-  $("rTopic").textContent=qz.deckName+" · KSP 203 Basic Pharmacognosy";
+  $("rTopic").textContent=qz.deckName+" · KSP 203 Basic Pharmacognosy · Offline run — not saved";
   $("rCorrect").textContent=qz.score+"/"+qz.qs.length;
   $("rTime").textContent=timeStr;
   $("rMode").textContent=state.lastResult.mode;
@@ -1208,6 +1771,9 @@ renderCalls();
 renderDecks();
 renderStats();
 renderFlash();
+updateAuthUI();
+renderProgress();
+loadSets();
 </script>
 </body>
 </html>
