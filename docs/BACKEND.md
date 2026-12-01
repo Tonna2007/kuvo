@@ -98,7 +98,7 @@ Clients set:
 - Phone E.164 unique, **never** in other users’ JSON
 - Username is public (how people start DMs)
 - `+233` and `+234` from day one
-- Dev: Redis OTP + accept `1234` when `APP_ENV=dev`. Paid SMS (Termii / Africa’s Talking) later, same endpoints.
+- OTP: one-time code via Termii SMS, or an explicitly configured `DEV_OTP` for local development only. No code is hardcoded and no code is ever returned by the API.
 
 ---
 
@@ -112,13 +112,13 @@ Unchanged across phone/web/PC.
 
 **Groups:** create, add members, leave, mute.
 
-**Media:** `POST /v1/media/presign` then client PUT to R2.
+**Media:** `POST /v1/media` (multipart upload, server-side PUT to R2 or local disk). No presigned-upload endpoint exists yet.
 
 **Gist / stories:** campus-scoped; campus-only if `verified` and same campus.
 
 **Health:** `GET /v1/health` (no auth).
 
-Send path for live chat is **WebSocket**, not POST, so all clients stay in sync.
+Send path for live chat is **REST `POST /v1/conversations/:id/messages`**, and the server then broadcasts `{t:"message"}` over the WebSocket — the implemented handler only relays `t:"call"` frames from clients. The richer contract in §7 below is aspirational, not implemented.
 
 ---
 
@@ -137,7 +137,7 @@ A logged-in user on web **and** phone gets the same events on both connections.
 
 ## 8. Postgres (owned by Go)
 
-`users`, `profiles`, `campuses` (seed all GH + NG unis), `campus_requests`, `conversations`, `conversation_members`, `messages`, `blocks`, `refresh_tokens`, later `stories` and `gist_posts`.
+`users`, `profiles`, `campuses` (seed all GH + NG unis), `campus_requests`, `conversations`, `conversation_members`, `messages`, `blocks`, `refresh_tokens`, `stories` (migration 005) and `gist_posts`.
 
 Direct chats: exactly two members; unique pair.  
 `cleared_at` is per member (clear chat for me, not for them).  

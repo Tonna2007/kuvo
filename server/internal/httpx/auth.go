@@ -36,10 +36,10 @@ func (s *Server) requestOTP(c *gin.Context) {
 		Fail(c, http.StatusTooManyRequests, "rate_limited", "too many OTP requests")
 		return
 	}
-	code := s.cfg.DevOTP
-	if code == "" {
-		code = "1234"
-	}
+	// OTP source, in order: real SMS via Termii, or an explicitly configured
+	// DEV_OTP for local development only. There is no hardcoded fallback
+	// code, and the code is never returned in a response.
+	code := ""
 	if req.SMS && s.cfg.TermiiKey != "" {
 		n, err := auth.RandomOTP()
 		if err != nil {
@@ -51,17 +51,18 @@ func (s *Server) requestOTP(c *gin.Context) {
 			Fail(c, http.StatusBadGateway, "sms_failed", err.Error())
 			return
 		}
+	} else if s.cfg.DevOTP != "" {
+		code = s.cfg.DevOTP
+	} else {
+		Fail(c, http.StatusServiceUnavailable, "otp_failed", "no SMS provider configured; set TERMII_API_KEY or DEV_OTP for local development")
+		return
 	}
 	hash := auth.HashOTP(code, s.cfg.OTPPepper)
 	if err := s.cache.SetOTP(c.Request.Context(), e164, hash, 5*time.Minute); err != nil {
 		Fail(c, http.StatusInternalServerError, "otp_failed", "could not store code")
 		return
 	}
-	out := gin.H{"ok": true, "expires_in": 300, "sms": req.SMS && s.cfg.TermiiKey != ""}
-	if !s.cfg.StrictOTP {
-		out["dev_otp"] = code
-	}
-	c.JSON(http.StatusOK, out)
+	c.JSON(http.StatusOK, gin.H{"ok": true, "expires_in": 300, "sms": req.SMS && s.cfg.TermiiKey != ""})
 }
 
 func (s *Server) verifyOTP(c *gin.Context) {
@@ -88,9 +89,6 @@ func (s *Server) verifyOTP(c *gin.Context) {
 	}
 	got := auth.HashOTP(req.Code, s.cfg.OTPPepper)
 	ok := stored != "" && auth.OTPEqual(stored, got)
-	if !s.cfg.StrictOTP && (req.Code == "1234" || (s.cfg.DevOTP != "" && req.Code == s.cfg.DevOTP)) {
-		ok = true
-	}
 	if !ok {
 		Fail(c, http.StatusUnauthorized, "invalid_otp", "wrong code")
 		return

@@ -23,7 +23,6 @@ type Config struct {
 	R2Public    string
 	TermiiKey   string
 	TermiiFrom  string
-	StrictOTP   bool
 }
 
 func Load() (Config, error) {
@@ -45,7 +44,7 @@ func Load() (Config, error) {
 		RedisURL:    getenv("REDIS_URL", "redis://localhost:6379/0"),
 		JWTSecret:   getenv("JWT_SECRET", "dev-only-change-me"),
 		OTPPepper:   getenv("OTP_PEPPER", "dev-only-pepper"),
-		DevOTP:      getenv("DEV_OTP", "1234"),
+		DevOTP:      os.Getenv("DEV_OTP"),
 		R2Account:   os.Getenv("R2_ACCOUNT_ID"),
 		R2Access:    os.Getenv("R2_ACCESS_KEY_ID"),
 		R2Secret:    os.Getenv("R2_SECRET_ACCESS_KEY"),
@@ -53,7 +52,6 @@ func Load() (Config, error) {
 		R2Public:    os.Getenv("R2_PUBLIC_BASE"),
 		TermiiKey:   os.Getenv("TERMII_API_KEY"),
 		TermiiFrom:  getenv("TERMII_FROM", "Kuvo"),
-		StrictOTP:   os.Getenv("STRICT_OTP") == "1",
 	}
 	origins := getenv("CORS_ORIGINS", "*")
 	cfg.CORSOrigins = splitCSV(origins)
@@ -102,7 +100,7 @@ func loadDotEnv(path string) {
 			continue
 		}
 		k = strings.TrimSpace(k)
-		v = strings.Trim(strings.TrimSpace(v), `"'`)
+		v = strings.Trim(strings.TrimSpace(v), `"'"`)
 		if os.Getenv(k) == "" {
 			_ = os.Setenv(k, v)
 		}
